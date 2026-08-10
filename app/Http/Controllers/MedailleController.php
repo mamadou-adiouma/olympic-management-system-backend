@@ -42,7 +42,7 @@ class MedailleController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => $stats->get()
+            'data'   => $stats->get()
         ], 200);
     }
 
@@ -57,20 +57,20 @@ class MedailleController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => $countries
+            'data'   => $countries
         ], 200);
     }
 
     public function attribuer(Request $request)
     {
         $validated = $request->validate([
-            'pays_id'       => 'required|string', 
+            'pays_id'       => 'required|string',
             'type_medaille' => 'required|string|in:OR,ARGENT,BRONZE',
             'epreuve_nom'   => 'required|string|max:255',
             'athlete_nom'   => 'nullable|string|max:255',
+            'continent'     => 'required|string|in:Afrique,Amériques,Asie,Europe,Océanie',
         ]);
 
-        // Rechercher ou créer l'athlète lié à la nation
         $athleteNom = $validated['athlete_nom'] ?? 'Équipe ' . $validated['pays_id'];
 
         $athlete = DB::table('athletes')
@@ -80,16 +80,28 @@ class MedailleController extends Controller
 
         if (!$athlete) {
             $athleteId = DB::table('athletes')->insertGetId([
-                'iso_pays' => $validated['pays_id'],
-                'nationalite' => $athleteNom,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'code'           => 'ATH-' . strtoupper(uniqid()),
+                'nom'            => $athleteNom,
+                'prenom'         => '',
+                'sexe'           => 'H',
+                'date_naissance' => now()->toDateString(),
+                'iso_pays'       => $validated['pays_id'],
+                'nationalite'    => $athleteNom,
+                'continent'      => $validated['continent'],
+                'discipline_id'  => 1,
+                'created_at'     => now(),
+                'updated_at'     => now(),
             ]);
         } else {
             $athleteId = $athlete->id;
+
+            if ($athlete->continent !== $validated['continent']) {
+                DB::table('athletes')
+                    ->where('id', $athleteId)
+                    ->update(['continent' => $validated['continent']]);
+            }
         }
 
-        // Enregistrement la médaille dans la table resultats
         DB::table('resultats')->insert([
             'athlete_id' => $athleteId,
             'epreuve'    => $validated['epreuve_nom'],
@@ -99,7 +111,7 @@ class MedailleController extends Controller
         ]);
 
         return response()->json([
-            'status' => 'success',
+            'status'  => 'success',
             'message' => 'Médaille attribuée avec succès.'
         ], 201);
     }

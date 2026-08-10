@@ -49,7 +49,7 @@ class EpreuveController extends Controller
             'heure_epreuve' => 'required',
             'lieu' => 'required|string|max:255',
             'nb_inscrits' => 'required|integer|min:1',
-            'statut' => 'required|in:Programmé,En cours,Terminé',
+            'statut' => 'required|in:Programmé,En cours,Terminé,Annulé',
         ]);
 
         $epreuve = Epreuve::create($validated);
@@ -86,7 +86,7 @@ class EpreuveController extends Controller
             'heure_epreuve' => 'sometimes|required',
             'lieu' => 'sometimes|required|string|max:255',
             'nb_inscrits' => 'sometimes|required|integer|min:1',
-            'statut' => 'sometimes|required|in:Programmé,En cours,Terminé',
+            'statut' => 'sometimes|required|in:Programmé,En cours,Terminé,Annulé',
         ]);
 
         $epreuve->update($validated);
