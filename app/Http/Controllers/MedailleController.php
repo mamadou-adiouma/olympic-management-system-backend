@@ -31,13 +31,22 @@ class MedailleController extends Controller
             ->groupBy('athletes.iso_pays', 'athletes.nationalite', 'athletes.continent');
 
         if ($sort === 'points') {
-            $stats->orderByDesc('points')->orderByDesc('or');
+            $stats->orderByDesc('points')
+                ->orderByDesc('or')
+                ->orderByDesc('argent')
+                ->orderByDesc('bronze')
+                ->orderBy('athletes.nationalite');
         } elseif ($sort === 'total') {
-            $stats->orderByDesc('total')->orderByDesc('or');
+            $stats->orderByDesc('total')
+                ->orderByDesc('or')
+                ->orderByDesc('argent')
+                ->orderByDesc('bronze')
+                ->orderBy('athletes.nationalite');
         } else {
             $stats->orderByDesc('or')
                 ->orderByDesc('argent')
-                ->orderByDesc('bronze');
+                ->orderByDesc('bronze')
+                ->orderBy('athletes.nationalite');
         }
 
         return response()->json([

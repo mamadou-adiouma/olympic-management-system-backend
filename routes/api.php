@@ -7,7 +7,6 @@ use App\Http\Controllers\EpreuveController;
 use App\Http\Controllers\ResultatController;
 use App\Http\Controllers\MedailleController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\SoapTestController;
 
 // Dashboard & Statistiques
 Route::get('dashboard/stats', [DashboardController::class, 'stats']);
@@ -29,6 +28,3 @@ Route::get('medailles/tableau', [MedailleController::class, 'tableau']);
 Route::post('medailles/attribuer', [MedailleController::class, 'attribuer']);
 Route::get('countries', [MedailleController::class, 'countries']);
 
-
-// SOAP TEST
-Route::get('/soap-test', [SoapTestController::class, 'test']);

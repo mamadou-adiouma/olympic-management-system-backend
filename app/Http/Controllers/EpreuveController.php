@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Epreuve;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class EpreuveController extends Controller
 {
@@ -13,7 +14,7 @@ class EpreuveController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Epreuve::with('discipline');
+        $query = Epreuve::with(['discipline', 'resultats']);
 
         if ($request->filled('date')) {
             $query->whereDate('date_epreuve', $request->query('date'));
@@ -27,6 +28,10 @@ class EpreuveController extends Controller
             $query->where('statut', $request->query('statut'));
         }
 
+        if ($request->filled('sexe')) {
+            $query->where('sexe', $request->query('sexe'));
+        }
+
         $epreuves = $query->orderBy('date_epreuve', 'asc')
             ->orderBy('heure_epreuve', 'asc')
             ->paginate(10);
@@ -38,6 +43,51 @@ class EpreuveController extends Controller
     /**
      * Store a newly created resource in storage.
      */
+    protected function normalizeStatut(string $statut): string
+    {
+        $value = trim($statut);
+
+        return match ($value) {
+            'Annulé', 'Annuléé', 'Annulée' => 'Annulé',
+            default => $value,
+        };
+    }
+
+    protected function ensureUniqueSameDay(array $data, ?int $ignoreId = null): void
+    {
+        if (empty($data['nom']) || empty($data['date_epreuve']) || empty($data['discipline_id'])) {
+            return;
+        }
+
+        $nomBase = strtolower(trim(preg_replace('/\s+/', ' ', $data['nom'])));
+        $nomNormalized = preg_replace('/[^a-z0-9]+/', '', $nomBase);
+
+        $query = Epreuve::query()
+            ->where('discipline_id', $data['discipline_id'])
+            ->whereDate('date_epreuve', $data['date_epreuve']);
+
+        if (isset($data['sexe'])) {
+            $query->where('sexe', $data['sexe']);
+        }
+
+        if ($ignoreId) {
+            $query->whereKeyNot($ignoreId);
+        }
+
+        $existing = $query->get();
+
+        foreach ($existing as $epreuve) {
+            $existingNom = strtolower(trim(preg_replace('/\s+/', ' ', $epreuve->nom ?? '')));
+            $existingNormalized = preg_replace('/[^a-z0-9]+/', '', $existingNom);
+
+            if ($existingNormalized === $nomNormalized) {
+                throw ValidationException::withMessages([
+                    'date_epreuve' => ['Cette épreuve est déjà programmée pour cette date.'],
+                ]);
+            }
+        }
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -49,8 +99,11 @@ class EpreuveController extends Controller
             'heure_epreuve' => 'required',
             'lieu' => 'required|string|max:255',
             'nb_inscrits' => 'required|integer|min:1',
-            'statut' => 'required|in:Programmé,En cours,Terminé,Annulé',
+            'statut' => 'required|in:Programmé,Programmée,En cours,Terminé,Terminée,Annulé,Annulée',
         ]);
+
+        $validated['statut'] = $this->normalizeStatut($validated['statut']);
+        $this->ensureUniqueSameDay($validated);
 
         $epreuve = Epreuve::create($validated);
 
@@ -86,8 +139,14 @@ class EpreuveController extends Controller
             'heure_epreuve' => 'sometimes|required',
             'lieu' => 'sometimes|required|string|max:255',
             'nb_inscrits' => 'sometimes|required|integer|min:1',
-            'statut' => 'sometimes|required|in:Programmé,En cours,Terminé,Annulé',
+            'statut' => 'sometimes|required|in:Programmé,Programmée,En cours,Terminé,Terminée,Annulé,Annulée',
         ]);
+
+        if (isset($validated['statut'])) {
+            $validated['statut'] = $this->normalizeStatut($validated['statut']);
+        }
+
+        $this->ensureUniqueSameDay($validated, $id);
 
         $epreuve->update($validated);
 

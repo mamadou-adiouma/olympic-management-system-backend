@@ -4,8 +4,18 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use OpenApi\Annotations as OA;
 use OpenApi\Attributes as OAT;
 
+/**
+ * @OA\Info(
+ *     title="Olympic Management System API",
+ *     version="1.0.0",
+ *     description="API REST pour la gestion des Jeux Olympiques de la Jeunesse de Dakar 2026.",
+ *     @OA\Contact(email="contact@olympic-management-system.dev")
+ * )
+ * @OA\Server(url="http://localhost:8000")
+ */
 class DashboardController extends Controller
 {
 /**
@@ -71,20 +81,13 @@ class DashboardController extends Controller
 
         $epreuvesEnCours = DB::table('epreuves')
             ->whereDate('date_epreuve', now()->today())
-            ->where('statut', 'EN_COURS')
+            ->whereIn('statut', ['En cours'])
             ->count();
 
         $epreuvesProgrammees = DB::table('epreuves')
             ->whereDate('date_epreuve', now()->today())
-            ->where('statut', 'PROGRAMMEE')
+            ->whereIn('statut', ['Programmé', 'Programmée'])
             ->count();
-
-        // Si aucune épreuve à la date d'aujourd'hui, on prend l'ensemble des épreuves enregistrées
-        if ($epreuvesAujourdhuiTotal === 0) {
-            $epreuvesAujourdhuiTotal = DB::table('epreuves')->count();
-            $epreuvesEnCours = DB::table('epreuves')->where('statut', 'EN_COURS')->count();
-            $epreuvesProgrammees = DB::table('epreuves')->where('statut', 'PROGRAMMEE')->count();
-        }
 
         $evolution = DB::table('resultats')
             ->select(
@@ -114,6 +117,10 @@ class DashboardController extends Controller
             )
             ->groupBy('athletes.nationalite')
             ->orderByDesc('pts')
+            ->orderByDesc('or')
+            ->orderByDesc('argent')
+            ->orderByDesc('bronze')
+            ->orderBy('athletes.nationalite')
             ->take(5)
             ->get();
 

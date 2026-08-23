@@ -17,7 +17,7 @@ return new class extends Migration {
             $table->time('heure_epreuve');
             $table->string('lieu');
             $table->integer('nb_inscrits')->default(0);
-            $table->enum('statut', ['Programmé', 'En cours', 'Terminé'])->default('Programmé');
+            $table->enum('statut', ['Programmé', 'Programmée', 'En cours', 'Terminé', 'Terminée', 'Annulé', 'Annulée'])->default('Programmé');
             $table->timestamps();
         });
     }

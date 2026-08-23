@@ -7,30 +7,45 @@ use App\Models\Resultat;
 
 class OlympicSoapService
 {
-    public function getAthleteHistory($codeAthlete)
+    public function getAthleteHistory(string $codeAthlete): array
     {
-        $athlete = Athlete::where('code', $codeAthlete)->first();
-        if (!$athlete) {
-            return ['error' => 'Athlète non trouvé'];
+        $codeAthlete = trim($codeAthlete);
+
+        if ($codeAthlete === '') {
+            throw new \InvalidArgumentException('Le code de l\'athlète est requis.');
         }
 
-        $results = Resultat::where('athlete_id', $athlete->id)
+        $athlete = Athlete::where('code', $codeAthlete)->first();
+
+        if (! $athlete) {
+            return [
+                'code' => null,
+                'nom_complet' => null,
+                'pays' => null,
+                'palmares' => [],
+                'error' => 'Athlète non trouvé',
+            ];
+        }
+
+        $palmares = Resultat::where('athlete_id', $athlete->id)
             ->with('epreuve')
+            ->orderBy('created_at')
             ->get()
-            ->map(function ($r) {
+            ->map(function ($resultat) {
                 return [
-                    'epreuve' => $r->epreuve->nom,
-                    'rang' => $r->rang,
-                    'performance' => $r->performance,
-                    'medaille' => $r->medaille
+                    'epreuve' => $resultat->epreuve?->nom ?? 'Inconnue',
+                    'rang' => (int) ($resultat->rang ?? 0),
+                    'performance' => $resultat->performance,
+                    'medaille' => $resultat->medaille,
                 ];
-            });
+            })
+            ->toArray();
 
         return [
             'code' => $athlete->code,
-            'nom_complet' => $athlete->prenom . ' ' . $athlete->nom,
-            'pays' => $athlete->nationalite,
-            'palmares' => $results->toArray()
+            'nom_complet' => trim($athlete->prenom . ' ' . $athlete->nom),
+            'pays' => $athlete->nationalite ?? $athlete->iso_pays,
+            'palmares' => $palmares,
         ];
     }
 }
